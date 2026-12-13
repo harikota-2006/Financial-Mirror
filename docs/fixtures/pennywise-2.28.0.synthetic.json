@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-13T15:30:00",
+  "app": {"name": "PennyWise", "version": "2.28.0"},
+  "profile": {"id": "22222222-2222-4222-8222-222222222222", "name": "Fictional profile"},
+  "request": {
+    "range": "test", "start": "2026-12-13T15:29:00", "end": "2026-12-13T15:30:00",
+    "currency": "INR", "data_types": ["transactions", "accounts"]
+  },
+  "batch": {"id": "11111111-1111-4111-8111-111111111111", "index": 1, "count": 1},
+  "transactions": [{
+    "id": "test_txn_1", "action": "upsert", "amount": "250", "currency": "INR",
+    "merchant": "Webhook Test Merchant", "description": "Synthetic test payload", "category": "Food",
+    "transaction_type": "EXPENSE", "date_time": "2026-12-13T15:30:00", "updated_at": "2026-12-13T15:30:00",
+    "bank_name": "Test Bank", "account_last4": "0000"
+  }],
+  "budgets": [],
+  "accounts": [{
+    "id": "test_account", "bank_name": "Test Bank", "account_last4": "0000", "balance": "1000", "currency": "INR",
+    "is_credit_card": false, "is_wallet": false, "timestamp": "2026-12-13T15:30:00", "is_loan": false
+  }],
+  "subscriptions": []
+}

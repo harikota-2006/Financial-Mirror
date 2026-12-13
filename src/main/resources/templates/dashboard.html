@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Overview')}"></head>
+<body><a th:replace="~{layout :: skip}"></a><header th:replace="~{layout :: header(${!demo})}"></header>
+<main id="main" class="frame dashboard" th:attr="data-monitor=${demo ? null : 'dashboard'},data-remaining=${remainingMs},data-view=${demo ? null : viewTag}">
+  <div class="dashboard-head">
+    <div><p class="eyebrow" th:text="${demo ? 'Simulation · Fictional data' : 'Financial overview'}"></p>
+      <h1 th:text="${period == 'history' ? 'Weekly report history' : 'Spending overview'}"></h1>
+      <p th:unless="${period == 'history'}"><span th:text="| ${format.day(window.start)} – ${format.day(endInclusive)} |"></span><span th:if="${partial}" class="tag">In progress</span></p>
+      <p th:if="${demo}">Explore the same reporting tools with fictional transactions.</p>
+    </div>
+    <div class="sync-card" th:if="${status}"><span class="eyebrow">Last confirmed sync</span><strong th:text="${format.date(status.lastSuccess)}"></strong>
+      <span th:if="${status.firstSuccess != null}" th:text="|First confirmed ${format.date(status.firstSuccess)}|"></span>
+      <span th:if="${oldestMovement != null}" th:text="|Earliest retained transaction ${format.date(oldestMovement)}|"></span>
+      <span th:unless="${oldestMovement != null}">No transactions have been retained yet.</span>
+      <span class="stale" th:if="${stale}">The last sync was at least three hours ago.</span></div>
+    <a th:if="${demo}" class="button secondary" th:href="@{/simulation}">Reset simulation</a>
+  </div>
+  <nav class="periods" aria-label="Reporting periods">
+    <a th:each="item, loop : ${periods}" th:href="${item.href}" th:text="${item.name}"
+       th:attr="aria-current=${period == {'week','past','month','year','history'}[loop.index] ? 'page' : null}"></a>
+  </nav>
+  <section th:if="${period == 'history'}" class="panel history">
+    <h2>Completed weeks</h2><p>Reports reflect the latest synced data. New versions are recorded after changes.</p>
+    <p th:if="${versions.isEmpty()}">No weekly reports are available yet.</p>
+    <ul class="history-list"><li th:each="report : ${versions}">
+      <a th:href="@{${base}(period=past,from=${report.week},account=${account})}" th:text="|Week of ${format.day(report.week)}|"></a>
+      <span th:if="${report.version > 1}" th:text="|Revision ${report.version} · ${report.revised}|"></span>
+    </li></ul>
+  </section>
+  <th:block th:unless="${period == 'history'}">
+    <section class="stats" aria-label="Period totals">
+      <article class="metric"><span>Income</span><strong th:text="${format.money(summary.totals.income)}"></strong><small>Identified income</small></article>
+      <article class="metric"><span>Expenses</span><strong th:text="${format.money(summary.totals.expenses)}"></strong><small th:if="${delta != null}" th:text="| ${format.money(delta)} vs prior week |"></small><small th:unless="${delta != null}">Identified spending</small></article>
+      <article class="metric"><span>Net cash flow</span><strong th:text="${format.money(summary.totals.net)}"></strong><small>Income minus expenses</small></article>
+      <article class="metric"><span>Transactions</span><strong th:text="${summary.totals.count}"></strong><small>In this view</small></article>
+    </section>
+    <section class="panel filters" aria-label="Filter report">
+      <form method="get" th:action="@{${base}}" class="filter-form">
+        <input name="period" type="hidden" th:value="${period}"><input name="from" type="hidden" th:value="${from}">
+        <input name="to" type="hidden" th:value="${to}">
+        <label>Account <select name="account"><option value="">All accounts</option><option th:each="name : ${accountNames}" th:value="${name}" th:text="${name}" th:selected="${name == account}"></option></select></label>
+        <label>Spending category <select name="category"><option value="">All categories</option><option th:each="name : ${categories}" th:value="${name}" th:text="${name}" th:selected="${name == category}"></option></select></label>
+        <label>Sort transactions <select name="sort"><option th:each="v : ${ {'date-desc','date-asc','amount-desc','amount-asc'} }" th:value="${v}" th:selected="${v == sort}"
+          th:text="${v == 'date-desc' ? 'Newest first' : v == 'date-asc' ? 'Oldest first' : v == 'amount-desc' ? 'Highest amount' : 'Lowest amount'}"></option></select></label>
+        <button class="secondary">Apply filters</button>
+      </form>
+      <details th:open="${period == 'custom'}"><summary>Custom date range</summary>
+        <form class="filter-form" method="get" th:action="@{${base}}"><input type="hidden" name="period" value="custom">
+          <input name="account" type="hidden" th:value="${account}"><input name="category" type="hidden" th:value="${category}">
+          <input name="sort" type="hidden" th:value="${sort}">
+          <label>Start date <input type="date" name="from" min="1970-01-01" th:value="${window.start}" required></label>
+          <label>End date <input type="date" name="to" min="1970-01-01" th:value="${endInclusive}" required></label>
+          <button class="secondary">View range</button></form>
+      </details>
+    </section>
+    <div class="analysis-grid">
+      <section class="panel chart-panel">
+        <h2>Spending by category</h2><p>Select a segment or category to see its transactions.</p>
+        <div class="chart-content">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 220 220" role="group" aria-label="Spending category chart">
+              <circle cx="110" cy="110" r="81" class="ring"></circle>
+              <a th:each="item : ${chart}" th:if="${item.slice.path}" th:href="${item.href}" tabindex="0"
+                 th:attr="aria-label=|${item.slice.category}, ${format.money(item.slice.amount)}, ${item.slice.percent} percent|">
+                <path th:attr="d=${item.slice.path}" th:class="|segment c${item.slice.index}|"></path>
+              </a>
+            </svg>
+            <div class="chart-center" aria-hidden="true"><strong th:text="${format.money(summary.totals.expenses)}"></strong><span>Total expenses</span></div>
+          </div>
+          <ul class="legend">
+            <li th:each="item : ${chart}"><a th:href="${item.href}" th:attr="aria-current=${item.slice.category == category ? 'true' : null}">
+              <i th:class="|swatch c${item.slice.index}|"></i><span th:text="${item.slice.category}"></span>
+              <strong th:text="${format.money(item.slice.amount)}"></strong><span th:text="${item.slice.percent == null ? '—' : item.slice.percent + '%'}"></span>
+            </a></li>
+          </ul>
+        </div>
+      </section>
+      <aside class="panel insights">
+        <h2>Period details</h2>
+        <dl>
+          <dt>Highest spending category</dt><dd th:text="${summary.top.isEmpty() ? 'No spending' : #strings.listJoin(summary.top, ', ')}"></dd>
+          <th:block th:if="${delta != null}"><dt>Change from previous week</dt>
+            <dd th:text="|${format.money(delta)} · ${deltaPercent == null ? 'No prior baseline' : deltaPercent + '%'}|"></dd></th:block>
+          <dt>Refunds or reversals</dt><dd th:text="${format.money(summary.totals.refunds)}"></dd>
+          <dt>Transfers and card repayments</dt><dd th:text="${format.money(summary.totals.transfers)}"></dd>
+          <dt>Other or unclassified movement</dt><dd th:text="${format.money(summary.totals.other)}"></dd>
+        </dl>
+        <p>Refunds, transfers and other movement are excluded from income and expenses. Other movement includes cash withdrawals, investments and unidentified credits.</p>
+        <h3>Repeated merchants</h3><p>Identified expenses at the same merchant in at least two weeks of the selected period.</p>
+        <p th:if="${summary.recurring.isEmpty()}">No repeated merchants in this period.</p>
+        <ul class="compact"><li th:each="item : ${summary.recurring}" th:text="|${item.merchant} · ${item.count} transactions|"></li></ul>
+      </aside>
+    </div>
+    <section class="panel balances"><h2>Latest reported balances</h2><p>Balances are source snapshots. Card and loan amounts represent reported debt.</p>
+      <p th:if="${balances.isEmpty()}">No balance snapshot is available for this view.</p>
+      <ul><li th:each="balance : ${balances}"><strong th:text="${balance.label}"></strong><span th:text="${balance.type}"></span>
+        <b th:text="${format.money(balance.amount)}"></b><small th:text="${format.date(balance.time)}"></small></li></ul>
+    </section>
+    <section class="panel transactions" id="transactions" tabindex="-1">
+      <div class="section-heading"><div><h2 th:text="${category.isEmpty() ? 'Transactions' : category}"></h2>
+        <p th:if="${selectedSlice}" th:text="|${format.money(selectedSlice.amount)} · ${selectedSlice.percent == null ? '—' : selectedSlice.percent + '% of expenses'} · ${count} transactions|"></p>
+        <p th:unless="${selectedSlice}" th:text="|${count} transactions in this view|"></p></div>
+        <a th:unless="${category.isEmpty()}" th:href="${back} + '#transactions'">Back to all transactions</a>
+      </div>
+      <p th:if="${rows.isEmpty()}" class="notice">No transactions match this period and filter.</p>
+      <div class="table-wrap" th:unless="${rows.isEmpty()}" tabindex="0" aria-label="Transaction table">
+        <table><caption class="visually-hidden">Transactions for the selected filters</caption><thead><tr>
+          <th scope="col">Merchant</th><th scope="col">Date and time</th><th scope="col">Account</th><th scope="col">Category</th><th scope="col">Amount</th>
+        </tr></thead><tbody><tr th:each="row : ${rows}">
+          <td th:text="${row.merchant ?: 'Unknown merchant'}"></td><td th:text="${format.date(row.time)}"></td>
+          <td th:text="${row.account ?: 'Unknown account'}"></td><td>
+            <span th:text="${row.kind == 'EXPENSE' ? row.category : row.kind}"></span>
+            <details th:if="${!demo and row.kind == 'EXPENSE'}"><summary>Change category</summary>
+              <form method="post" th:action="@{/transactions/category}">
+                <input type="hidden" name="id" th:value="${row.id}">
+                <label>Category <select name="category"><option value="">Use source category</option>
+                  <option th:each="name : ${categories}" th:value="${name}" th:text="${name}" th:selected="${name == row.category}"></option>
+                </select></label><button class="secondary">Save</button>
+              </form>
+            </details>
+          </td><td th:text="${format.money(row.amount)}"></td>
+        </tr></tbody></table>
+      </div>
+      <nav th:if="${pages > 1}" class="pagination" aria-label="Transaction pages"><a th:if="${page > 1}" th:href="${prev}">Previous</a>
+        <span th:text="|Page ${page} of ${pages}|"></span><a th:if="${page < pages}" th:href="${next}">Next</a></nav>
+    </section>
+  </th:block>
+</main>
+<template id="paused"><section class="frame narrow"><div class="panel auth-card">
+  <h1>Financial views paused</h1><p>Checking access again. If you’re offline, reconnect to continue.</p><a href="/connection">Open connection status</a>
+</div></section></template>
+<footer th:replace="~{layout :: footer}"></footer><script src="/assets/mirror.js" defer></script></body></html>

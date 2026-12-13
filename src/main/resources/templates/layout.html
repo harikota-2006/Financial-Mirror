@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script src="/assets/theme.js"></script>
+  <title th:text="|${title} · Financial Mirror|">Financial Mirror</title>
+  <link rel="stylesheet" th:href="@{/assets/mirror.css}">
+</head>
+<body>
+<a th:fragment="skip" class="skip" href="#main">Skip to content</a>
+<header th:fragment="header(member)" class="site-header">
+  <div class="frame header-inner">
+    <a th:href="@{/}" class="identity"><span class="mark" aria-hidden="true">FM</span> Financial Mirror</a>
+    <nav aria-label="Main navigation">
+      <th:block th:if="${member}">
+        <a th:href="@{/dashboard}">Overview</a>
+        <a th:href="@{/connection}">Connection</a>
+        <a th:href="@{/settings}">Settings</a>
+        <form method="post" th:action="@{/logout}"><button class="link">Log out</button></form>
+      </th:block>
+      <th:block th:unless="${member}">
+        <a th:href="@{/simulation}">Simulation</a><a th:href="@{/auth/login}">Sign in</a>
+      </th:block>
+      <button class="secondary" id="theme" type="button" hidden>Dark mode</button>
+    </nav>
+  </div>
+</header>
+<footer th:fragment="footer" class="frame site-footer">
+  <span>Financial Mirror</span><a th:href="@{/privacy}">Privacy and data</a>
+</footer>
+</body></html>

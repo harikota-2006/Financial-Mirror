@@ -1,0 +1,48 @@
+server:
+  address: ${HTTP_BIND:127.0.0.1}
+  port: ${HTTP_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: none
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      timeout: ${SESSION_IDLE:20m}
+      cookie:
+        name: MIRROR_SESSION
+        secure: ${COOKIE_SECURE:true}
+        http-only: true
+        same-site: strict
+  tomcat:
+    max-http-form-post-size: 16KB
+spring:
+  datasource:
+    hikari:
+      connection-timeout: 2500
+      validation-timeout: 1000
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:55432/mirror}
+    username: ${DATABASE_USER:mirror}
+    password: ${DATABASE_PASSWORD}
+  flyway:
+    user: ${MIGRATION_USER:${DATABASE_USER:mirror}}
+    password: ${MIGRATION_PASSWORD:${DATABASE_PASSWORD}}
+  mail:
+    host: ${SMTP_HOST:127.0.0.1}
+    port: ${SMTP_PORT:11025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.required: ${SMTP_TLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  lifecycle.timeout-per-shutdown-phase: 20s
+mirror:
+  origin: ${SITE_ORIGIN:https://localhost:8080}
+  zone: ${REPORT_ZONE:Asia/Kolkata}
+  secret-key: ${MFA_KEY}
+  mail-from: ${MAIL_FROM:reports@example.invalid}
+  session-hours: ${SESSION_ABSOLUTE_HOURS:8}
+  report-hour: ${REPORT_HOUR:9}

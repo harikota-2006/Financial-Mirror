@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: mirror
+      POSTGRES_USER: mirror
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - mirror-db:/var/lib/postgresql/data
+      - ./scripts/compose-init.sql:/docker-entrypoint-initdb.d/01-test-database.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mirror -d mirror"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+  mail:
+    image: axllent/mailpit:v1.28.3
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:11025:1025"
+      - "127.0.0.1:18025:8025"
+  app:
+    build: .
+    environment:
+      HTTP_BIND: "0.0.0.0"
+      COOKIE_SECURE: "false"
+      SITE_ORIGIN: http://127.0.0.1:8080
+      DATABASE_URL: jdbc:postgresql://db:5432/mirror
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      MFA_KEY: ${MFA_KEY:?Set MFA_KEY in .env}
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8080:8080"
+volumes:
+  mirror-db:

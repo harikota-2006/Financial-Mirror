@@ -1,0 +1,167 @@
+openapi: 3.1.0
+info:
+  title: Financial Mirror JSON and webhook API
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /health:
+    get:
+      responses:
+        '503': {description: Database temporarily unavailable. Retry later.}
+        '200':
+          description: Application and database reachable
+  /api/connection:
+    get:
+      security: [{session: []}]
+      responses:
+        '503': {description: Database temporarily unavailable. Retry later.}
+        '200':
+          description: Server-derived integration state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, remainingMs, lastSuccess, view]
+                properties:
+                  view: {type: string, format: uuid, description: Non-authorizing per-login display marker}
+                  state:
+                    enum: [NOT_CONFIGURED, TESTED, AWAITING_FIRST_SYNC, CONNECTED, LOCKED]
+                  remainingMs: {type: integer, minimum: 0}
+                  lastSuccess: {type: [string, 'null'], format: date-time}
+              example: {state: AWAITING_FIRST_SYNC, remainingMs: 0, lastSuccess: null, view: 00000000-0000-4000-8000-000000000001}
+        '401': {description: Sign in with MFA}
+  /webhook/pennywise/test:
+    post:
+      security: [{integration: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PennyWiseEnvelope'}
+            examples:
+              synthetic:
+                externalValue: ./fixtures/pennywise-2.28.0.synthetic.json
+      responses:
+        '503': {description: Database temporarily unavailable. Retry later.}
+        '204': {description: Valid synthetic test accepted}
+        '400': {description: Invalid synthetic payload}
+        '401': {description: Missing, invalid or expired test credential}
+        '409': {description: Different bound profile}
+        '413': {description: Greater than 1 MiB}
+        '415': {description: Unsupported content type or encoding}
+        '429': {description: Throttled}
+  /webhook/pennywise/live:
+    post:
+      security: [{integration: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PennyWiseEnvelope'}
+      responses:
+        '503': {description: Database temporarily unavailable. Retry later.}
+        '204': {description: Batch persisted or exact repeat acknowledged}
+        '400': {description: Invalid or synthetic payload}
+        '401': {description: Missing or revoked live credential}
+        '403': {description: HTTPS required}
+        '409': {description: Batch or bound profile conflict}
+        '413': {description: Greater than 1 MiB}
+        '415': {description: Unsupported content type or encoding}
+        '429': {description: Throttled}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: MIRROR_SESSION}
+    integration: {type: apiKey, in: header, name: X-Mirror-Token}
+  schemas:
+    PennyWiseEnvelope:
+      type: object
+      additionalProperties: false
+      required: [schema_version, generated_at, app, profile, request, batch, transactions, accounts, budgets, subscriptions]
+      properties:
+        schema_version: {const: '1.0'}
+        generated_at: {type: string, description: Android local timestamp or ISO-8601 offset timestamp}
+        app:
+          type: object
+          required: [name, version]
+          properties:
+            name: {const: PennyWise}
+            version: {const: 2.28.0}
+        profile:
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string, maxLength: 120}
+        request:
+          type: object
+          required: [range, start, end, currency, data_types]
+          properties:
+            range: {enum: [test, since_last_success]}
+            start: {type: string}
+            end: {type: string}
+            currency: {const: INR}
+            data_types:
+              type: array
+              minItems: 2
+              maxItems: 2
+              uniqueItems: true
+              items: {enum: [accounts, transactions]}
+        batch:
+          type: object
+          required: [id, index, count]
+          properties:
+            id: {type: string, format: uuid}
+            index: {type: integer, minimum: 1, maximum: 400}
+            count: {type: integer, minimum: 1, maximum: 400}
+        summary: {type: 'null'}
+        budgets: {type: array, maxItems: 0}
+        subscriptions: {type: array, maxItems: 0}
+        transactions:
+          type: array
+          maxItems: 250
+          items: {$ref: '#/components/schemas/Transaction'}
+        accounts:
+          type: array
+          maxItems: 250
+          items: {$ref: '#/components/schemas/Account'}
+    Transaction:
+      type: object
+      additionalProperties: false
+      required: [id, action, updated_at]
+      properties:
+        id: {type: string, pattern: '^(txn_[1-9][0-9]{0,18}|test_txn_1)$'}
+        action: {enum: [upsert, delete]}
+        updated_at: {type: string}
+        amount: {type: string, pattern: '^[0-9]{1,14}(\.[0-9]{1,2})?$'}
+        currency: {const: INR}
+        transaction_type: {enum: [INCOME, EXPENSE, CREDIT, TRANSFER, INVESTMENT]}
+        date_time: {type: string}
+        merchant: {type: string, maxLength: 120}
+        bank_name: {type: string, maxLength: 72}
+        account_last4: {type: string, maxLength: 8}
+        category: {type: string, maxLength: 120}
+        description: {type: string, maxLength: 4096}
+        subcategory: {type: string, maxLength: 120}
+      allOf:
+        - if:
+            properties: {action: {const: upsert}}
+          then:
+            required: [amount, currency, transaction_type, date_time]
+          else:
+            maxProperties: 3
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, bank_name, account_last4, balance, currency, is_credit_card, is_wallet, timestamp]
+      properties:
+        id: {type: string, maxLength: 180}
+        bank_name: {type: string, maxLength: 72}
+        account_last4: {type: string, maxLength: 8}
+        balance: {type: string}
+        currency: {const: INR}
+        is_credit_card: {type: boolean}
+        is_wallet: {type: boolean}
+        is_loan: {type: boolean}
+        timestamp: {type: string}
+        credit_limit: {type: string}

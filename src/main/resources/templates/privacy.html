@@ -1,0 +1,9 @@
+<!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Privacy and data')}"></head>
+<body><a th:replace="~{layout :: skip}"></a><header th:replace="~{layout :: header(false)}"></header>
+<main id="main" class="frame narrow"><section class="panel auth-card"><h1>Privacy and data</h1>
+<p>Simulation uses fictional records and needs no account. For a real account, the site keeps your email, password hash, encrypted authenticator key, hashed recovery codes and optional profile details.</p>
+<p>If you connect PennyWise, the site stores selected transaction and account fields. PennyWise reads SMS on your phone if you grant permission. The website has no access to your SMS inbox or bank login. It discards inbound transaction descriptions.</p>
+<p>Report emails contain a sign-in link and no financial figures. The mail provider may retain copies. Browser session restoration may preserve an unexpired session after closing the browser. Log out to end it, or use Log out everywhere to revoke all active sessions.</p>
+<p>Use Delete account in Settings or Connection to remove data from the active database. The deployment guide requires a maximum 30-day backup window and isolation of older restores until deleted accounts are removed. The website cannot erase the phone’s PennyWise records or delivered email.</p>
+</section></main><footer th:replace="~{layout :: footer}"></footer></body></html>

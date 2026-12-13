@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Account')}"></head>
+<body><a th:replace="~{layout :: skip}"></a>
+<header th:replace="~{layout :: header(${page == 'profile' or page == 'settings' or page == 'delete' or page == 'replace'})}"></header>
+<main id="main" class="frame narrow">
+  <section class="panel auth-card" th:switch="${page}">
+    <p class="notice" role="status" th:if="${message != null}" th:text="${message}"></p>
+    <div th:case="'register'"><h1>Create an account</h1><p>Verify your address and set up an authenticator before connecting PennyWise.</p>
+      <form class="form-stack" method="post" th:action="@{/auth/register}">
+        <label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" minlength="15" maxlength="256" autocomplete="new-password" required></label>
+        <p class="help">Use at least 15 characters. A long passphrase works well.</p>
+        <button>Create account</button>
+      </form><p><a th:href="@{/auth/verify}">Enter a verification code</a></p>
+    </div>
+    <div th:case="'verify'"><h1>Verify your email</h1><p>Enter the single-use code from your email within 15 minutes.</p>
+      <form class="form-stack" method="post" th:action="@{/auth/verify}">
+        <label>Verification code <input name="token" maxlength="32" autocomplete="one-time-code" required></label>
+        <label>Confirm your chosen password <input name="password" type="password" minlength="15" maxlength="256" autocomplete="new-password" required></label>
+        <button>Verify email</button>
+      </form><details><summary>Send another code</summary><form class="form-stack" method="post" th:action="@{/auth/resend}">
+        <label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label><button>Send code</button>
+      </form></details>
+    </div>
+    <div th:case="'login'"><h1>Sign in</h1><p>Continue to your financial overview and reports.</p>
+      <form class="form-stack" method="post" th:action="@{/auth/login}">
+        <label>Email <input name="email" type="email" maxlength="254" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" maxlength="256" autocomplete="current-password" required></label>
+        <button>Continue</button>
+      </form><div class="inline-links"><a th:href="@{/auth/forgot}">Reset password</a><a th:href="@{/auth/register}">Create account</a><a th:href="@{/auth/verify}">Verify email</a></div>
+    </div>
+    <div th:case="'forgot'"><h1>Reset password</h1><p>Request an email code. Enrolled accounts also require an authenticator or a recovery code.</p>
+      <form class="form-stack" method="post" th:action="@{/auth/forgot}">
+        <label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label><button>Send reset code</button>
+      </form><p><a th:href="@{/auth/reset}">I already have a reset code</a></p>
+    </div>
+    <div th:case="'reset'"><h1>Choose a new password</h1>
+      <form class="form-stack" method="post" th:action="@{/auth/reset}">
+        <label>Email reset code <input name="token" maxlength="32" required></label>
+        <label>Authenticator or recovery code <input name="code" maxlength="24" autocomplete="one-time-code"></label>
+        <label>New password <input name="password" type="password" minlength="15" maxlength="256" autocomplete="new-password" required></label>
+        <button>Update password</button>
+      </form>
+    </div>
+    <div th:case="'enroll'"><h1>Set up your authenticator</h1><p>Scan the QR code in an authenticator app or enter the setup key. Then enter a fresh six-digit code.</p>
+      <img th:if="${qr}" th:src="${qr}" width="200" height="200" alt="Authenticator enrollment QR code">
+      <p>Setup key <code id="setup-key" th:text="${key}"></code></p>
+      <form class="form-stack" method="post" th:action="@{/auth/enroll}">
+        <label>Authenticator code <input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+        <button>Confirm authenticator</button>
+      </form>
+    </div>
+    <div th:case="'mfa'"><h1>Verify it’s you</h1><p>Enter an authenticator code or a single-use recovery code.</p>
+      <form class="form-stack" method="post" th:action="@{/auth/mfa}">
+        <label>Authenticator or recovery code <input name="code" autocomplete="one-time-code" maxlength="24" required></label><button>Sign in</button>
+      </form>
+    </div>
+    <div th:case="'recovery'"><h1>Save your recovery codes</h1><p>Store these offline in a secure place. Each works once. They are shown only here and are needed if you lose access to your authenticator.</p>
+      <ul class="code-list"><li th:each="code : ${codes}"><code th:text="${code}"></code></li></ul>
+      <a th:if="${signedOut}" class="button" th:href="@{/auth/login}">Sign in again</a>
+      <a th:unless="${signedOut}" class="button" th:href="@{/profile}">Continue to profile</a>
+    </div>
+    <div th:case="'profile'"><h1>Your profile</h1><p>These details are optional. Income pattern is independent of employment and does not affect calculations.</p>
+      <form class="form-stack" method="post" th:action="@{/profile}">
+        <label>Display name <input name="name" maxlength="80" th:value="${owner?.name}"></label>
+        <label>Employment <select name="employment"><option th:each="value : ${ {'','student','employed','self-employed','not working','other'} }"
+          th:value="${value}" th:selected="${value == owner?.employment}" th:text="${value == '' ? 'Prefer not to say' : value}"></option></select></label>
+        <label>Income pattern <select name="income"><option th:each="value : ${ {'','regular','irregular','none'} }"
+          th:value="${value}" th:selected="${value == owner?.income}" th:text="${value == '' ? 'Prefer not to say' : value}"></option></select></label>
+        <button>Save and continue</button>
+      </form><p><a th:href="@{/account/delete}">Delete account</a></p>
+    </div>
+    <div th:case="'settings'"><h1>Account settings</h1><div class="inline-links"><a th:href="@{/profile}">Edit profile</a><a th:href="@{/settings/factor}">Replace authenticator</a><a th:href="@{/account/delete}">Delete account</a></div>
+      <h2>Change password</h2><form class="form-stack" method="post" th:action="@{/settings/password}">
+        <label>Current password <input name="password" type="password" maxlength="256" autocomplete="current-password" required></label>
+        <label>Authenticator or recovery code <input name="code" maxlength="24" autocomplete="one-time-code" required></label>
+        <label>New password <input name="newPassword" type="password" minlength="15" maxlength="256" autocomplete="new-password" required></label>
+        <button>Change password</button>
+      </form><form method="post" th:action="@{/logout/everywhere}"><button class="secondary">Log out everywhere</button></form>
+    </div>
+    <div th:case="'replace'"><h1>Replace authenticator</h1><p>Scan the new QR code, then verify both your current factor and the new authenticator. This ends existing sessions and revokes your PennyWise credentials. Reconnect the original phone profile after signing in.</p>
+      <img th:if="${qr}" th:src="${qr}" width="200" height="200" alt="New authenticator enrollment QR code">
+      <p>New setup key <code th:text="${key}"></code></p>
+      <form class="form-stack" method="post" th:action="@{/settings/factor}">
+        <label>Password <input name="password" type="password" maxlength="256" autocomplete="current-password" required></label>
+        <label>Current authenticator or recovery code <input name="code" maxlength="24" required></label>
+        <label>New authenticator code <input name="newCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+        <button>Replace authenticator and end sessions</button>
+      </form>
+    </div>
+    <div th:case="'delete'"><h1>Delete your account</h1><p>This permanently removes your account and financial records from the live database and revokes every session and webhook credential.</p>
+      <p>Copies in PennyWise, delivered email or retained backups follow their own retention procedures.</p>
+      <form class="form-stack" method="post" th:action="@{/account/delete}">
+        <label>Password <input name="password" type="password" maxlength="256" autocomplete="current-password" required></label>
+        <label>Authenticator or recovery code <input name="code" maxlength="24" autocomplete="one-time-code" required></label>
+        <label>Type DELETE to confirm <input name="confirmation" maxlength="6" required></label>
+        <button class="danger">Permanently delete account</button><a th:href="@{/connection}">Cancel</a>
+      </form>
+    </div>
+    <div th:case="'deleted'"><h1>Account deleted</h1><p>Your account and its records have been removed from the live database.</p><a class="button secondary" th:href="@{/}">Return home</a></div>
+  </section>
+</main><footer th:replace="~{layout :: footer}"></footer></body></html>

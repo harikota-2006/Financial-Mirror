@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Request status')}"></head>
+<body><a th:replace="~{layout :: skip}"></a><header th:replace="~{layout :: header(false)}"></header>
+<main id="main" class="frame narrow"><section class="panel auth-card">
+  <h1 th:text="${status == 429 ? 'Too many requests' : status == 404 ? 'Page unavailable' : status == 403 ? 'Access unavailable' : status == 400 ? 'Check the request' : 'Something went wrong'}">Request status</h1>
+  <p th:text="${status == 429 ? 'Wait a minute and try again.' : 'Return to your overview or sign in again.'}"></p>
+  <div class="actions"><a class="button" th:href="@{/}">Return home</a><a class="button secondary" th:href="@{/auth/login}">Sign in</a></div>
+</section></main><footer th:replace="~{layout :: footer}"></footer></body></html>

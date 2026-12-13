@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Expense tracking')}"></head>
+<body><a th:replace="~{layout :: skip}"></a><header th:replace="~{layout :: header(false)}"></header>
+<main id="main" class="frame landing">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Your money, in view</p>
+      <h1>See where your<br>money goes.</h1>
+      <p class="lede">Review spending, income and reported balances in one place. Open a category to see the transactions behind every total.</p>
+      <div class="actions">
+        <a class="button" th:href="@{/simulation}">Try simulation <span aria-hidden="true">↗</span></a>
+        <a class="button secondary" th:href="@{/auth/register}">Create account</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-card"><div class="hero-card-top"><span>WEEKLY SPENDING</span><span>SAMPLE</span></div>
+        <div class="hero-visual"><div class="sample-donut"><div></div></div>
+          <div><span class="sample-label">6 categories</span><strong>₹4,925</strong><span class="sample-label">Example spending</span></div></div>
+        <div class="hero-card-line"><i></i><span>Food &amp; dining</span><b>₹640</b></div>
+        <div class="hero-card-line"><i></i><span>Groceries</span><b>₹1,320</b></div>
+        <div class="hero-card-line"><i></i><span>Bills &amp; utilities</span><b>₹1,140</b></div>
+      </div>
+    </div>
+  </section>
+  <section class="principles" aria-label="How Financial Mirror works">
+    <article><span class="eyebrow">Overview</span><h2>Understand each total</h2><p>Browse weekly reports, filter by account or date, and trace category totals to individual transactions.</p></article>
+    <article><span class="eyebrow">Connection</span><h2>Choose what to share</h2><p>PennyWise reads SMS on your Android phone. With your consent, it sends selected transaction fields and account snapshots to this site.</p></article>
+    <article><span class="eyebrow">Access</span><h2>Keep records private</h2><p>Sign in with email, password and a second factor. Financial views pause after 24 hours without a confirmed sync.</p></article>
+  </section>
+  <p class="fine-print">Financial Mirror reflects the data you share. It has no direct access to bank accounts, bank credentials, OTPs or UPI PINs and provides no financial advice.</p>
+</main><footer th:replace="~{layout :: footer}"></footer></body></html>

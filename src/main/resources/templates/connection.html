@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('PennyWise connection')}"></head>
+<body><a th:replace="~{layout :: skip}"></a><header th:replace="~{layout :: header(true)}"></header>
+<main id="main" class="frame connection" data-monitor="connection" th:attr="data-state=${status.state},data-view=${viewTag}">
+  <section class="panel connection-status">
+    <p class="eyebrow">PennyWise connection</p>
+    <h1 th:text="${status.state == 'LOCKED' ? 'Financial views paused' : 'Link your phone'}">Link your phone</h1>
+    <p class="notice" th:switch="${status.state}" role="status">
+      <span th:case="'LOCKED'">No sync has been confirmed for 24 hours. Android background delay, an offline phone, disabled delivery, an uninstall or a configuration issue could be responsible.</span>
+      <span th:case="'CONNECTED'">A live sync was accepted. Your overview is available.</span>
+      <span th:case="'TESTED'">Connectivity verified. Continue with the live credential.</span>
+      <span th:case="'AWAITING_FIRST_SYNC'">Waiting for a validated live sync. A synthetic test cannot open your overview.</span>
+      <span th:case="*">Set up a synthetic connectivity test to get started.</span>
+    </p>
+    <p th:if="${status.lastSuccess != null}">Last successful sync <strong th:text="${format.date(status.lastSuccess)}"></strong></p>
+    <p th:if="${status.lastAttempt != null}">Last live attempt <strong th:text="${format.date(status.lastAttempt)}"></strong></p>
+    <p th:if="${status.error != null}" class="notice" th:text="${status.error == 'PROFILE_MISMATCH' ? 'Edit the original PennyWise profile. A different profile cannot write to this ledger.' : 'Check that the phone uses the supported app version, INR, Transactions and Accounts, and Since last success.'}"></p>
+    <div class="actions">
+      <a class="button" th:if="${status.state == 'CONNECTED'}" th:href="@{/dashboard}">Open overview</a>
+      <a class="button" th:unless="${status.state == 'CONNECTED'}" href="#reconnect">Resynchronize</a>
+      <a class="button secondary" th:href="@{/account/delete}">Delete account</a>
+      <form method="post" th:action="@{/logout}"><button class="secondary">Log out</button></form>
+    </div>
+  </section>
+  <section class="panel" id="reconnect">
+    <h2 th:text="${status.state == 'LOCKED' ? 'Resume delivery' : 'Set up PennyWise'}">Set up PennyWise</h2>
+    <p th:if="${status.state == 'LOCKED'}">Open your existing live profile in PennyWise. Check the URL, header and automatic delivery, then select Sync. This page checks for a successful delivery every five seconds. Test alone won’t restore access.</p>
+    <ol class="steps">
+      <li>In Android Chrome, download the official F-Droid APK from <a href="https://f-droid.org/">F-Droid</a>. Allow installation from Chrome if prompted. Install <a href="https://f-droid.org/en/packages/com.pennywiseai.tracker/">PennyWise 2.28.0</a> through F-Droid. You can turn off install-source permission afterward.</li>
+      <li>Back up manual entries before switching Android signing variants. An uninstall can remove local data, and enabling SMS access can allow the app to rescan older messages. Grant SMS permissions only if you want PennyWise to read and organize SMS history.</li>
+      <li>Open <strong>Settings → Developer → Webhooks</strong>. Add a profile named Financial Mirror. Select INR, Transactions and Accounts, and Since last success. Leave Summary, Budgets and Subscriptions off. Confirm that the phone time zone matches your selection below.</li>
+      <li>Enter the test endpoint and <code>X-Mirror-Token</code> below as a custom header. Save the profile and choose <strong>Test</strong>. When the test is confirmed, edit that same profile and replace both the URL and the header value with the live copies.</li>
+      <li>Enable automatic delivery, set the shared interval to one hour, and apply it. Select <strong>Sync</strong> for initial delivery. The first run can include older transactions retained by PennyWise. The page checks for a confirmed delivery. Android may delay background work.</li>
+    </ol>
+    <p>A phone cannot reach this computer’s loopback address. Phone delivery requires a reachable HTTPS address with a certificate trusted by the phone. Copy credentials only into the intended PennyWise profile.</p>
+    <p>The website receives amounts, categories, merchant labels, transaction times, IDs and account snapshots. PennyWise can also send transaction descriptions. The receiver discards descriptions and does not request raw SMS, passwords or verification codes.</p>
+    <form class="form-stack" method="post" th:action="@{/connection}">
+      <label>Phone time zone <input name="zone" value="Asia/Kolkata" maxlength="80" required></label>
+      <label class="check"><input type="checkbox" name="consent" value="true" required> I consent to sending the selected PennyWise data to this site.</label>
+      <div class="actions"><button name="action" value="test">Create test credential</button>
+        <button th:if="${status.state != 'NOT_CONFIGURED'}" class="secondary" name="action" value="live">Create or rotate live credential</button></div>
+    </form>
+    <div th:if="${credential}" class="credentials">
+      <h3>Copy these once</h3><p>Endpoint <code id="endpoint" th:text="|${origin}${credential.path}|"></code> <button type="button" class="secondary" data-copy="endpoint">Copy endpoint</button></p>
+      <p>Header <code>X-Mirror-Token</code></p><p>Value <code id="credential" th:text="${credential.token}"></code> <button type="button" class="secondary" data-copy="credential">Copy value</button></p>
+      <p role="status" id="copy-status"></p>
+    </div>
+    <details><summary>Delivery troubleshooting and disconnect</summary>
+      <p>Check connectivity, the saved URL, header, selected types and Android battery restrictions. View delivery history in PennyWise for the HTTP status. The website cannot trigger the phone. To retry, open PennyWise and select Sync on the existing live profile.</p>
+      <form method="post" th:action="@{/connection}"><button class="secondary" name="action" value="disconnect">Disconnect and revoke credentials</button></form>
+    </details>
+  </section>
+</main><footer th:replace="~{layout :: footer}"></footer><script src="/assets/mirror.js" defer></script></body></html>
