@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'self'; base-uri 'none'; object-src 'none'">
+  <title>Overview · Financial Mirror</title>
+  <link rel="stylesheet" href="./assets/mirror.css">
+  <script src="./assets/theme.js"></script>
+  <script src="./assets/simulation-core.js" defer></script>
+  <script src="./assets/simulation.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a href="./index.html" class="identity"><span class="mark" aria-hidden="true">FM</span> Financial Mirror</a>
+    <nav aria-label="Main navigation">
+      <a href="./simulation.html">Simulation</a><a href="./privacy.html">About</a>
+      <button class="secondary" id="theme" type="button" hidden>Dark mode</button>
+    </nav>
+  </div>
+</header>
+<main id="main" class="frame dashboard">
+  <p class="notice" id="script-fallback">JavaScript is required to calculate the fictional reports in this standalone demo.</p>
+  <section class="panel narrow" id="invalid-report" hidden>
+    <h1>Check your report filters</h1>
+    <p class="notice" id="report-error"></p>
+    <a class="button secondary" href="./simulation.html">Reset simulation</a>
+  </section>
+  <div class="dashboard-head" id="dashboard-head" hidden>
+    <div><p class="eyebrow">Simulation · Fictional data</p>
+      <h1 id="overview-title">Spending overview</h1>
+      <p id="range"><span id="range-label"></span><span class="tag" id="partial" hidden>In progress</span></p>
+      <p>Explore the same reporting tools with fictional transactions.</p>
+    </div>
+    <a class="button secondary" href="./simulation.html">Reset simulation</a>
+  </div>
+  <nav class="periods" aria-label="Reporting periods" hidden></nav>
+  <section class="panel history" id="history" hidden>
+    <h2>Completed weeks</h2><p>Open any of the five completed sample weeks.</p>
+    <ul class="history-list"></ul>
+  </section>
+  <div id="report-content" hidden>
+    <section class="stats" aria-label="Period totals">
+      <article class="metric"><span>Income</span><strong id="income"></strong><small>Identified income</small></article>
+      <article class="metric"><span>Expenses</span><strong id="expenses"></strong><small id="expense-comparison">Identified spending</small></article>
+      <article class="metric"><span>Net cash flow</span><strong id="net"></strong><small>Income minus expenses</small></article>
+      <article class="metric"><span>Transactions</span><strong id="total-count"></strong><small>In this view</small></article>
+    </section>
+    <section class="panel filters" aria-label="Filter report">
+      <form method="get" action="./simulation.html" class="filter-form" id="report-filters">
+        <input name="period" type="hidden"><input name="from" type="hidden"><input name="to" type="hidden">
+        <label>Account <select name="account"><option value="">All accounts</option></select></label>
+        <label>Spending category <select name="category"><option value="">All categories</option></select></label>
+        <label>Sort transactions <select name="sort"></select></label>
+        <button class="secondary">Apply filters</button>
+      </form>
+      <details id="custom-details"><summary>Custom date range</summary>
+        <form class="filter-form" method="get" action="./simulation.html" id="custom-filters">
+          <input type="hidden" name="period" value="custom">
+          <input name="account" type="hidden"><input name="category" type="hidden"><input name="sort" type="hidden">
+          <label>Start date <input type="date" name="from" min="1970-01-01" required></label>
+          <label>End date <input type="date" name="to" min="1970-01-01" required></label>
+          <button class="secondary">View range</button>
+        </form>
+      </details>
+    </section>
+    <div class="analysis-grid">
+      <section class="panel chart-panel">
+        <h2>Spending by category</h2><p>Select a segment or category to see its transactions.</p>
+        <div class="chart-content">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 220 220" role="group" aria-label="Spending category chart">
+              <circle cx="110" cy="110" r="81" class="ring"></circle>
+            </svg>
+            <div class="chart-center" aria-hidden="true"><strong id="chart-total"></strong><span>Total expenses</span></div>
+          </div>
+          <ul class="legend"></ul>
+        </div>
+      </section>
+      <aside class="panel insights">
+        <h2>Period details</h2>
+        <dl>
+          <dt>Highest spending category</dt><dd id="top-category"></dd>
+          <dt id="previous-week" hidden>Change from previous week</dt><dd id="delta" hidden></dd>
+          <dt>Refunds or reversals</dt><dd id="refunds"></dd>
+          <dt>Transfers and card repayments</dt><dd id="transfers"></dd>
+          <dt>Other or unclassified movement</dt><dd id="other"></dd>
+        </dl>
+        <p>Refunds, transfers and other movement are excluded from income and expenses. Other movement includes cash withdrawals, investments and unidentified credits.</p>
+        <h3>Repeated merchants</h3><p>Identified expenses at the same merchant in at least two weeks of the selected period.</p>
+        <p id="no-repeat" hidden>No repeated merchants in this period.</p>
+        <ul class="compact" id="recurring"></ul>
+      </aside>
+    </div>
+    <section class="panel balances"><h2>Latest reported balances</h2><p>Balances are source snapshots. Card and loan amounts represent reported debt.</p>
+      <p id="no-balances" hidden>No balance snapshot is available for this view.</p>
+      <ul id="balances"></ul>
+    </section>
+    <section class="panel transactions" id="transactions" tabindex="-1">
+      <div class="section-heading"><div><h2 id="transaction-title">Transactions</h2>
+        <p id="row-count"></p></div>
+        <a id="back-link" hidden>Back to all transactions</a>
+      </div>
+      <p class="notice" id="empty-rows" hidden>No transactions match this period and filter.</p>
+      <div class="table-wrap" tabindex="0" aria-label="Transaction table" hidden>
+        <table><caption class="visually-hidden">Transactions for the selected filters</caption><thead><tr>
+          <th scope="col">Merchant</th><th scope="col">Date and time</th><th scope="col">Account</th><th scope="col">Category</th><th scope="col">Amount</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <nav class="pagination" aria-label="Transaction pages" hidden>
+        <a id="previous-page" hidden>Previous</a>
+        <span id="page-count"></span><a id="next-page" hidden>Next</a>
+      </nav>
+    </section>
+  </div>
+</main>
+<footer class="frame site-footer">
+  <span>Financial Mirror</span><a href="./privacy.html">Privacy and data</a>
+</footer>
+</body>
+</html>
