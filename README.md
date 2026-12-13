@@ -1,5 +1,7 @@
 # Financial Mirror
 
+**[Live Interactive Demo](https://harikota-2006.github.io/Financial-Mirror/)** — no installation or sign-in required.
+
 Financial Mirror is a Java expense tracker that turns an opt-in PennyWise Android export into an INR spending dashboard. It shows where totals came from by linking each category in the chart to the underlying transactions. The public simulation uses fictional data and opens without an account.
 
 ![Financial Mirror spending chart in dark mode](docs/simulation-dark.png)
